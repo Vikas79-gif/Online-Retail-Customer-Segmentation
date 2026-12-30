@@ -70,6 +70,55 @@ Full comparison: [`reports/tables/cluster_model_selection.csv`](projects/Online-
 
 Cleaning rules are explicit in `src/analysis.py`; row impacts are saved in `reports/tables/cleaning_funnel.csv` and `reports/tables/data_quality.csv`.
 
+## Architecture
+
+The project is organized as a clean layer of *single source of truth*: all analysis logic lives in `src/analysis.py`; both entry points (CLI and Jupyter) execute that same code, so results always agree.
+
+```mermaid
+flowchart LR
+    subgraph entry["Entry points"]
+        CLI["scripts/execute_notebooks.py<br/>re-run + persist notebook outputs"]
+        NB["notebooks/01_end_to_end_analysis.ipynb<br/>executed report (committed with outputs)"]
+        PY["python src/analysis.py<br/>direct pipeline run"]
+        PDF["scripts/build_presentation.py<br/>regenerates deck from reports/"]
+    end
+
+    subgraph core["Core — projects/.../"]
+        SRC["src/analysis.py<br/>cleaning → RFM → log1p+scale<br/>→ K-means/GMM → metrics → segments"]
+        DATA["data/online_retail.xlsx<br/>541,909 rows · SHA-256 manifest"]
+        REP["reports/<br/>metrics.json · tables/ · figures/ · presentation.pdf"]
+    end
+
+    subgraph shared["Shared library — portfolio_lib/"]
+        LIB["reporting.py<br/>data_quality_table · ensure_output_dirs · write_json"]
+    end
+
+    CLI --> NB
+    NB --> SRC
+    PY --> SRC
+    SRC --> DATA
+    SRC --> LIB
+    SRC --> REP
+    PDF --> REP
+```
+
+| Component | Location | Responsibility |
+|---|---|---|
+| **Pipeline (single source of truth)** | `projects/.../src/analysis.py` | Cleaning rules, RFM features, scaling, K-means/GMM comparison (K = 2–7), silhouette / Davies–Bouldin / Calinski–Harabasz, seed-stability ARI, outlier sensitivity, PCA, evidence-based segment naming |
+| **Notebook** | `projects/.../notebooks/01_end_to_end_analysis.ipynb` | Recruiter-facing executed report; imports and runs the *same* `analysis.py` — no duplicated logic |
+| **Notebook runner** | `scripts/execute_notebooks.py` | Headless re-execution of the notebook, persists cell outputs, prints `PASS` + artifact checksums |
+| **Presentation generator** | `scripts/build_presentation.py` | Rebuilds `reports/presentation.pdf` (10 slides) from live `metrics.json` + figures |
+| **Shared helpers** | `portfolio_lib/reporting.py` | Deterministic output directories, data-quality table, JSON serialization used by the pipeline |
+| **Data** | `projects/.../data/online_retail.xlsx` | Source dataset (23.7 MB); size + SHA-256 pinned in `data/README.md` manifest |
+| **Evidence** | `projects/.../reports/` | `metrics.json` (machine-readable results), `tables/*.csv`, `figures/*.png`, `presentation.pdf` |
+
+**Design rules**
+
+- **No duplicated analysis code** — the notebook and CLI both call `src/analysis.py`; the only differences are presentation and persistence.
+- **Deterministic** — fixed `random_state` (42) for the primary model and a fixed seed list for stability checks; artifacts are checksummed (SHA-256) so any run is verifiable.
+- **Data-in / artifacts-out** — the pipeline reads only `data/` and writes only `reports/`; nothing mutates the source dataset.
+- **Evidence over claims** — internal cluster metrics are stored as descriptive evidence (`metrics.json`, `cluster_model_selection.csv`), never as proof of "real" groups.
+
 ## Pipeline workflow
 
 The diagram below mirrors the executed notebook and `src/analysis.py`, from raw data to verified artifacts:
