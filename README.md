@@ -68,6 +68,28 @@ Full comparison: [`reports/tables/cluster_model_selection.csv`](projects/Online-
 
 Cleaning rules are explicit in `src/analysis.py`; row impacts are saved in `reports/tables/cleaning_funnel.csv` and `reports/tables/data_quality.csv`.
 
+## Pipeline workflow
+
+The diagram below mirrors the executed notebook and `src/analysis.py`, from raw data to verified artifacts:
+
+```mermaid
+flowchart TD
+    A["UCI Online Retail: 541,909 transaction rows (Dec 2010 – Dec 2011)"] --> B["Load xlsx + SHA-256 checksum validation"]
+    B --> C["Data quality audit: 5,268 duplicates · 9,288 cancellations · 135,080 missing CustomerID"]
+    C --> D["392,692 valid purchase rows"]
+    D --> E["Customer-level RFM features: 4,338 customers"]
+    E --> F["log1p + standardization"]
+    F --> G["K-means, K = 2–7"]
+    F --> H["Gaussian mixture, K = 2–7"]
+    G --> I["Internal metrics: silhouette · Davies–Bouldin · Calinski–Harabasz"]
+    H --> I
+    I --> J["Seed stability ARI + outlier sensitivity"]
+    J --> K["Selection: composite rank with smallest segment ≥ 5% and seed ARI ≥ 0.80"]
+    K --> L["Selected model: K = 2 (silhouette 0.432, ARI 0.999)"]
+    L --> M["PCA 2-D projection + evidence-based segment profiles"]
+    M --> N["reports/: metrics.json · tables · figures"]
+```
+
 ## Repository structure
 
 ```text
