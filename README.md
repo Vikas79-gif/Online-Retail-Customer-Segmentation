@@ -192,6 +192,16 @@ flowchart TD
 
 Python 3.12+ · pandas · NumPy · SciPy · scikit-learn · Matplotlib · OpenPyXL · joblib · Jupyter · data-quality engineering · unsupervised RFM segmentation · internal cluster validation · reproducibility (deterministic seeds, checksummed artifacts) · responsible interpretation.
 
+## Contributors
+
+All design, implementation, execution, and documentation in this repository.
+
+| Name | GitHub | Contributions |
+|---|---|---|
+| **Vikas** | [Vikas79-gif](https://github.com/Vikas79-gif) | End-to-end pipeline, notebook, evidence reports, and this documentation |
+
+**Contact:** vikasv@gmail.com
+
 ## Limitations and responsible use
 
 - Segments describe **historical** purchasing behavior; they do not imply future behavior or causality.
