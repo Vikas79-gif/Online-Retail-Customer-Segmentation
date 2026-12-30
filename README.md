@@ -149,13 +149,44 @@ and refreshes everything under `projects/Online-Retail-Customer-Segmentation/rep
 
 ### Run in Jupyter (interactive)
 
+The notebook is the official interactive entry point: it imports and executes the same `src/analysis.py` implementation, so the Jupyter run and the CLI run always agree.
+
+**Step 1 — Install and start JupyterLab** (one time):
+
 ```bash
 python -m pip install jupyterlab
 cd projects/Online-Retail-Customer-Segmentation
 python -m jupyterlab
 ```
 
-Open `notebooks/01_end_to_end_analysis.ipynb` in the lab and press **Run → Run All Cells**. The notebook is committed with outputs already filled in, so it reads as a finished report even without re-running.
+Then open the printed URL (e.g. `http://127.0.0.1:8888/lab?token=...`).
+
+**Step 2 — Run the notebook:** open `notebooks/01_end_to_end_analysis.ipynb` and press **Run → Run All Cells**. The notebook is committed with outputs already filled in, so it reads as a finished report even without re-running.
+
+**Step 3 — Watch the pipeline cell stream results** (~100 s):
+
+| Notebook stage | What you see |
+|---|---|
+| Environment & data load | Python/library versions, xlsx size + SHA-256, sample rows |
+| Pipeline | Cleaning stats: 541,909 → 392,692 valid rows, 4,338 customers |
+| Data-quality table | Per-column missingness, cardinality, checksums |
+| Model selection | K-means vs GMM table, selected K = 2 |
+| Evidence | The 4-panel figure + cluster projection paint inline |
+| Artifact log | Every report file with size + SHA-256 |
+| Final self-check | `PASS: metrics status, figures, tables, and non-empty artifacts verified` |
+
+```mermaid
+flowchart TD
+    S1["1. pip install jupyterlab"] --> S2["2. python -m jupyterlab (from project dir)"]
+    S2 --> S3["3. Open notebooks/01_end_to_end_analysis.ipynb"]
+    S3 --> S4["4. Run → Run All Cells (~100 s)"]
+    S4 --> S5["5. Cell outputs stream live: checksums → cleaning → RFM → model table → figures"]
+    S5 --> S6["6. Final self-check prints PASS"]
+    S6 --> S7["7. artifacts refreshed in reports/ (metrics.json, tables, figures)"]
+    S4 -. "or: read-only" .-> S8["8. committed outputs already filled in — no run needed"]
+```
+
+> Tip: the `.ipynb_checkpoints/` folder next to the notebook is Jupyter's autosave backup — it's git-ignored and safe to delete.
 
 ## Technologies & skills demonstrated
 
